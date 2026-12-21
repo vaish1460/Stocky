@@ -1,0 +1,223 @@
+{
+  "info": {
+    "name": "Stocky",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8080"
+    },
+    {
+      "key": "userId",
+      "value": "101"
+    }
+  ],
+  "item": [
+    {
+      "name": "Create reward (start here)",
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.collectionVariables.set('rewardAt', new Date().toISOString());",
+              "pm.collectionVariables.set('runKey', pm.variables.replaceIn('{{$guid}}'));"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 201', () => pm.response.to.have.status(201));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/reward",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Idempotency-Key",
+            "value": "{{runKey}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"userId\": {{userId}},\n  \"stockSymbol\": \"RELIANCE\",\n  \"quantity\": \"1\",\n  \"rewardType\": \"REFERRAL\",\n  \"rewardedAt\": \"{{rewardAt}}\"\n}"
+        }
+      }
+    },
+    {
+      "name": "Replay original reward",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200', () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/reward",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Idempotency-Key",
+            "value": "{{runKey}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"userId\": {{userId}},\n  \"stockSymbol\": \"RELIANCE\",\n  \"quantity\": \"1\",\n  \"rewardType\": \"REFERRAL\",\n  \"rewardedAt\": \"{{rewardAt}}\"\n}"
+        }
+      }
+    },
+    {
+      "name": "Conflicting payload",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 409', () => pm.response.to.have.status(409));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/reward",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Idempotency-Key",
+            "value": "{{runKey}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"userId\": {{userId}},\n  \"stockSymbol\": \"RELIANCE\",\n  \"quantity\": \"2\",\n  \"rewardType\": \"REFERRAL\",\n  \"rewardedAt\": \"{{rewardAt}}\"\n}"
+        }
+      }
+    },
+    {
+      "name": "Fractional reward",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 201', () => pm.response.to.have.status(201));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/reward",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Idempotency-Key",
+            "value": "{{runKey}}-fraction"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"userId\": {{userId}},\n  \"stockSymbol\": \"RELIANCE\",\n  \"quantity\": \"0.125000\",\n  \"rewardType\": \"REFERRAL\",\n  \"rewardedAt\": \"{{rewardAt}}\"\n}"
+        }
+      }
+    },
+    {
+      "name": "Invalid quantity",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 400', () => pm.response.to.have.status(400));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/reward",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Idempotency-Key",
+            "value": "{{runKey}}-invalid"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"userId\": {{userId}},\n  \"stockSymbol\": \"RELIANCE\",\n  \"quantity\": \"0.0000001\",\n  \"rewardType\": \"REFERRAL\",\n  \"rewardedAt\": \"{{rewardAt}}\"\n}"
+        }
+      }
+    },
+    {
+      "name": "Get today-stocks",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/today-stocks/{{userId}}"
+      }
+    },
+    {
+      "name": "Get historical-inr",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/historical-inr/{{userId}}"
+      }
+    },
+    {
+      "name": "Get stats",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/stats/{{userId}}"
+      }
+    },
+    {
+      "name": "Get portfolio",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/portfolio/{{userId}}"
+      }
+    },
+    {
+      "name": "Get health",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/health"
+      }
+    }
+  ]
+}
